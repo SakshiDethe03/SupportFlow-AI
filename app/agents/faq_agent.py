@@ -1,17 +1,20 @@
-from app.rag.retriever import retriever
+from app.tools.faq_tool import search_faq
 
 
 def faq_agent(state):
+
     question = state["messages"][-1].content
 
-    docs = retriever.invoke(question)
+    faq_context = search_faq.invoke(question)
 
-    context = "\n\n".join(doc.page_content for doc in docs)
+    workflow = state.get("workflow", []).copy()
 
-    workflow = state["workflow"]
+    if faq_context:
+        workflow.append("📚 FAQ Agent → Retrieved FAQ using FAQ Tool")
+    else:
+        workflow.append("📚 FAQ Agent → No relevant FAQ found")
 
-    workflow.append(
-        f"📚 FAQ Agent → Retrieved {len(docs)} FAQ document(s) from ChromaDB"
-    )
-
-    return {"faq_context": context, "workflow": workflow}
+    return {
+        "faq_context": faq_context,
+        "workflow": workflow,
+    }

@@ -4,31 +4,30 @@ conn = get_connection()
 cursor = conn.cursor()
 
 # Customers table
-
 cursor.execute(
     """
-               CREATE TABLE IF NOT EXISTS customers(
-                   customer_id TEXT PRIMARY KEY,
-                   name TEXT,
-                   email TEXT,
-                   plan TEXT,
-                   status TEXT
-               )
-               """
+    CREATE TABLE IF NOT EXISTS customers(
+        customer_id TEXT PRIMARY KEY,
+        name TEXT,
+        email TEXT,
+        plan TEXT,
+        status TEXT
+    )
+    """
 )
 
 # Orders table
 cursor.execute(
     """
-               CREATE TABLE IF NOT EXISTS orders(
-                   order_id TEXT PRIMARY KEY,
-                   customer_id TEXT,
-                   amount REAL,
-                   status TEXT,
-                   FOREIGN KEY(customer_id)
-                   REFERENCES customers(customer_id)
-               )
-               """
+    CREATE TABLE IF NOT EXISTS orders(
+        order_id TEXT PRIMARY KEY,
+        customer_id TEXT,
+        amount REAL,
+        status TEXT,
+        FOREIGN KEY(customer_id)
+        REFERENCES customers(customer_id)
+    )
+    """
 )
 
 # Sample customers

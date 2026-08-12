@@ -6,12 +6,12 @@ load_dotenv()
 from langchain_groq import ChatGroq
 from app.tools import (
     search_faq,
-    get_customer,
-    lookup_order,
-    create_ticket,
+    get_customer_info,
+    get_order_info,
+    # create_ticket,
 )
 
-tools = [search_faq, get_customer, lookup_order, create_ticket]
+tools = [search_faq, get_customer_info, get_order_info]
 
 tools = tools
 

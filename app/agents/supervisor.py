@@ -29,12 +29,12 @@ Return ONLY agent names separated by commas.
     print("\n🧠 Supervisor Agent")
     print("Conversation:")
     print(history)
-    print(f"Decision: {routes}")
+    print(f"Decision: {', '.join(routes)}")
 
     workflow = []
 
     if routes:
-        workflow.append(f"🧠 Supervisor → Routed to {routes[0]} Agent")
+        workflow.append(f"🧠 Supervisor → Routed to {' + '.join(routes)}")
     else:
         workflow.append("🧠 Supervisor → No suitable agent found")
 

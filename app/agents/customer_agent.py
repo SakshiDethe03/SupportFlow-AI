@@ -1,35 +1,58 @@
 import re
 
-from app.database.queries import get_customer
+from app.tools.customer_tool import (
+    get_customer_info,
+    get_customer_orders,
+)
 
 
 def customer_agent(state):
 
     question = state["messages"][-1].content
 
-    matches = re.findall(r"\b\d{4}\b", question)
+    # Look specifically for a customer ID
+    match = re.search(
+        r"customer\s*id\s*(?:is\s*)?([0-9]{4})",
+        question,
+        re.IGNORECASE,
+    )
 
-    if matches:
-        customer_id = matches[-1]
+    # Use previous customer ID if no new ID is mentioned
+    if match:
+        customer_id = match.group(1)
     else:
         customer_id = state.get("last_customer_id")
 
     customer = None
+    customer_orders = None
 
     if customer_id:
-        customer = get_customer(customer_id)
 
-    workflow = state["workflow"]
+        # Get customer information
+        customer = get_customer_info.invoke({"customer_id": customer_id})
 
-    if customer:
+        # Get orders belonging to this customer
+        customer_orders = get_customer_orders.invoke({"customer_id": customer_id})
+
+    workflow = state.get("workflow", []).copy()
+
+    # Customer information
+    if isinstance(customer, dict):
         workflow.append(
-            f"👤 Customer Agent → Retrieved Customer {customer_id} from SQLite"
+            f"👤 Customer Agent → Retrieved Customer {customer_id} using Customer Tool"
         )
     else:
         workflow.append("👤 Customer Agent → Customer not found")
 
+    # Customer orders
+    if isinstance(customer_orders, list) and customer_orders:
+        workflow.append(
+            f"📦 Customer Orders → Retrieved {len(customer_orders)} order(s) for Customer {customer_id}"
+        )
+
     return {
         "customer_data": customer,
+        "customer_orders": customer_orders,
         "last_customer_id": customer_id,
         "workflow": workflow,
     }

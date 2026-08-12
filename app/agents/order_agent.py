@@ -1,31 +1,33 @@
 import re
 
-from app.database.queries import get_order
+from app.tools.order_tool import get_order_info
 
 
 def order_agent(state):
 
-    # Current user message
     question = state["messages"][-1].content
 
-    # Look for an order ID in the current message
-    matches = re.findall(r"\b\d{4}\b", question)
+    # Look specifically for an ORDER ID
+    match = re.search(
+        r"order\s*(?:id)?\s*(?:is\s*)?([0-9]{4})",
+        question,
+        re.IGNORECASE,
+    )
 
-    # If no ID is mentioned, use the remembered one
-    if matches:
-        order_id = matches[-1]
+    if match:
+        order_id = match.group(1)
     else:
         order_id = state.get("last_order_id")
 
     order = None
 
     if order_id:
-        order = get_order(order_id)
+        order = get_order_info.invoke({"order_id": order_id})
 
-    workflow = state["workflow"]
+    workflow = state.get("workflow", []).copy()
 
-    if order:
-        workflow.append(f"📦 Order Agent → Retrieved Order {order_id} from SQLite")
+    if isinstance(order, dict):
+        workflow.append(f"📦 Order Agent → Retrieved Order {order_id} using Order Tool")
     else:
         workflow.append("📦 Order Agent → Order not found")
 

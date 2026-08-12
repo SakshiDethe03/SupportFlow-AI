@@ -58,7 +58,7 @@ def search_faq(query: str) -> str:
             """
         )
 
-        return f"\n".join(results)
+    return f"\n".join(results)
 
 
 @tool

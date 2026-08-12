@@ -12,6 +12,8 @@ class SupportState(TypedDict):
 
     customer_data: Optional[dict]
 
+    customer_orders: Optional[list[dict]]
+
     order_data: Optional[dict]
 
     workflow: list[str]

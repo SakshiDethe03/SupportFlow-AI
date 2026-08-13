@@ -42,12 +42,17 @@ def customer_agent(state):
             f"👤 Customer Agent → Retrieved Customer {customer_id} using Customer Tool"
         )
     else:
-        workflow.append("👤 Customer Agent → Customer not found")
+        workflow.append(f"👤 Customer Agent → Customer {customer_id} not found")
 
     # Customer orders
     if isinstance(customer_orders, list) and customer_orders:
         workflow.append(
-            f"📦 Customer Orders → Retrieved {len(customer_orders)} order(s) for Customer {customer_id}"
+            f"📦 Customer Orders → Retrieved "
+            f"{len(customer_orders)} order(s) for Customer {customer_id}"
+        )
+    elif customer_id:
+        workflow.append(
+            f"📦 Customer Orders → No orders found for Customer {customer_id}"
         )
 
     return {

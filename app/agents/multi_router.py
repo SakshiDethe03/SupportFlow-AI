@@ -7,6 +7,10 @@ def multi_router(state):
 
     routes = state.get("route", [])
 
+    # print("\n========== MULTI ROUTER DEBUG ==========")
+    # print("Routes received:", routes)
+    # print("========================================")
+
     updated_state = {"workflow": state.get("workflow", []).copy()}
 
     if "FAQ" in routes:
@@ -29,7 +33,13 @@ def multi_router(state):
         )
 
     if "CUSTOMER" in routes:
+
+        # print("🟢 MULTI ROUTER → Calling Customer Agent")
+
         result = customer_agent(state)
+
+        # print("🟢 MULTI ROUTER → Customer Agent returned")
+        # print("Customer result:", result)
 
         updated_state["customer_data"] = result.get("customer_data")
         updated_state["customer_orders"] = result.get("customer_orders")

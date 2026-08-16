@@ -10,50 +10,86 @@ def customer_agent(state):
 
     question = state["messages"][-1].content
 
-    # Look specifically for a customer ID
+    # --------------------------------------------------
+    # Extract customer ID
+    # --------------------------------------------------
+
     match = re.search(
         r"customer\s*id\s*(?:is\s*)?([0-9]{4})",
         question,
         re.IGNORECASE,
     )
 
-    # Use previous customer ID if no new ID is mentioned
+    # Also support:
+    # "customer 1002"
+    if not match:
+        match = re.search(
+            r"customer\s+([0-9]{4})",
+            question,
+            re.IGNORECASE,
+        )
+
+    # Use previous customer ID only when the current
+    # question is actually asking about the customer.
     if match:
         customer_id = match.group(1)
     else:
-        customer_id = state.get("last_customer_id")
+        customer_id = None
 
     customer = None
     customer_orders = None
 
+    # --------------------------------------------------
+    # Retrieve customer information
+    # --------------------------------------------------
+
     if customer_id:
 
-        # Get customer information
         customer = get_customer_info.invoke({"customer_id": customer_id})
 
-        # Get orders belonging to this customer
-        customer_orders = get_customer_orders.invoke({"customer_id": customer_id})
+        # --------------------------------------------------
+        # Retrieve orders ONLY when requested
+        # --------------------------------------------------
+
+        asks_for_orders = bool(
+            re.search(
+                r"\b(order|orders|purchase|purchases)\b",
+                question,
+                re.IGNORECASE,
+            )
+        )
+
+        if asks_for_orders:
+            customer_orders = get_customer_orders.invoke({"customer_id": customer_id})
+
+    # --------------------------------------------------
+    # Workflow tracking
+    # --------------------------------------------------
 
     workflow = state.get("workflow", []).copy()
 
-    # Customer information
     if isinstance(customer, dict):
-        workflow.append(
-            f"👤 Customer Agent → Retrieved Customer {customer_id} using Customer Tool"
-        )
-    else:
-        workflow.append(f"👤 Customer Agent → Customer {customer_id} not found")
 
-    # Customer orders
+        workflow.append(
+            f"👤 Customer Agent → Retrieved Customer "
+            f"{customer_id} using Customer Tool"
+        )
+
+    else:
+
+        workflow.append(f"👤 Customer Agent → Customer " f"{customer_id} not found")
+
     if isinstance(customer_orders, list) and customer_orders:
+
         workflow.append(
             f"📦 Customer Orders → Retrieved "
-            f"{len(customer_orders)} order(s) for Customer {customer_id}"
+            f"{len(customer_orders)} order(s) "
+            f"for Customer {customer_id}"
         )
-    elif customer_id:
-        workflow.append(
-            f"📦 Customer Orders → No orders found for Customer {customer_id}"
-        )
+
+    # --------------------------------------------------
+    # Return state
+    # --------------------------------------------------
 
     return {
         "customer_data": customer,

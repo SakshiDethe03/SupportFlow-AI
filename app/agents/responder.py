@@ -1,11 +1,32 @@
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage
 
 from app.llm import llm
 
 
 def responder(state):
 
-    question = state["messages"][-1].content
+    messages = state["messages"]
+
+    # Current question
+    question = messages[-1].content
+
+    # --------------------------------------------------
+    # Conversation Memory
+    # --------------------------------------------------
+
+    conversation_history = ""
+
+    for message in messages[:-1]:
+
+        if isinstance(message, HumanMessage):
+            conversation_history += f"User: {message.content}\n"
+
+        elif isinstance(message, AIMessage):
+            conversation_history += f"Assistant: {message.content}\n"
+
+    # --------------------------------------------------
+    # Retrieved Context
+    # --------------------------------------------------
 
     faq_context = state.get("faq_context")
     customer_data = state.get("customer_data")
@@ -26,93 +47,90 @@ def responder(state):
     if customer_orders:
         context += f"Customer Orders:\n{customer_orders}\n\n"
 
-    # customer_orders = state.get("customer_orders")
-
-    # if customer_orders:
-    #     context += f"Customer Orders:\n{customer_orders}\n\n"
+    # --------------------------------------------------
+    # Response Prompt
+    # --------------------------------------------------
 
     prompt = f"""
 You are an AI Customer Support Assistant.
 
 You may receive information from multiple specialized agents.
 
-Combine all available information into ONE natural, concise response.
+Answer the user's latest question clearly, naturally, and concisely.
 
-Rules:
+GENERAL RULES:
 
-- If the user greets you (Hi, Hello, Hey, Good Morning, etc.), greet them back warmly.
+- If the user greets you, greet them warmly.
 - If the user asks who you are, introduce yourself as an AI Customer Support Assistant.
-- For customer support questions, answer ONLY using the provided context.
-- Never make up information.
-- If the required information is not available in the context, politely say you don't know and ask the user for more details if appropriate.
+- Never make up customer or order information.
+- For customer support questions, use only the retrieved context.
+- Do not mention internal agent names.
 - Keep responses concise and professional.
-- Use ONLY the provided context.
-- If multiple contexts are available, combine them naturally.
-- Do not mention agent names.
-- If the answer is unavailable, politely say you don't know.
 
-IMPORTANT CONTEXT SELECTION RULES:
+CONTEXT SELECTION:
 
-- Identify exactly what the user is asking before answering.
-- Use the context that directly answers the user's question.
-- Do NOT combine unrelated information from different contexts.
+- Identify exactly what the user is asking.
+- Use only the context that directly answers the question.
+- Do not combine unrelated customer, order, or FAQ information.
 
 CUSTOMER QUESTIONS:
-- If the user asks for a customer ID, use Customer Data as the primary source.
-- If the user asks for customer information such as name, plan, email, or account details, use Customer Data.
-- When the user asks "what is my customer ID" or "what is the customer ID", return the customer ID from Customer Data only.
-- Never use the customer_id from Order Data to answer a question asking for the current customer's ID.
+
+- Customer ID → use Customer Data.
+- Customer name, email, plan, status, or account information → use Customer Data.
+- Never use Order Data to answer a customer-information question.
 
 CUSTOMER-TO-ORDER QUESTIONS:
-- If the user asks which order or orders belong to a customer, use Customer Orders.
-- Examples include:
+
+- If the user asks which order belongs to a customer,
+  use Customer Orders.
+- Examples:
   "What is the order ID of customer 1002?"
   "What orders does customer 1002 have?"
-  "Which order belongs to customer 1002?"
-- For these questions, Customer Orders is the PRIMARY and AUTHORITATIVE context.
-- Do NOT use Order Data to answer a customer-to-order question.
-- Do NOT treat the customer ID as an order ID.
-- If Customer Orders contains an order, return its order_id directly.
-- If Customer Orders contains multiple orders, list their order IDs concisely.
-- If Customer Orders says that no orders were found, say that no orders were found.
+- Customer Orders is authoritative for these questions.
 
-SPECIFIC ORDER QUESTIONS:
-- If the user asks about a specific order ID, such as its status, amount, or details, use Order Data.
-- Examples include:
-  "What is the amount of order 5002?"
+ORDER QUESTIONS:
+
+- If the user asks about a specific order ID,
+  use Order Data.
+- Examples:
+  "Where is order 5002?"
   "What is the status of order 5002?"
-- For these questions, Order Data is the PRIMARY context.
-- Do NOT use Customer Orders unless the user is specifically asking which orders belong to a customer.
+  "What is the amount of order 5002?"
 
 FAQ QUESTIONS:
-- If the user asks about a general support question such as refund time or plan upgrade instructions, use FAQ Context.
 
-CONTEXT CONFLICT RULE:
-- Different contexts may contain different records.
-- Do NOT combine unrelated records.
-- If Order Data says an order was not found but Customer Orders contains that order, and the user is asking which order belongs to a customer, use Customer Orders.
-- Never invent information that is not present in the selected context.
+- General support questions such as refund time or
+  plan-related procedures should use FAQ Context.
 
-Context:
+CONVERSATION MEMORY:
+
+The previous conversation is provided below.
+
+Use it only when the current question clearly refers
+to something previously discussed.
+
+Conversation:
+
+{conversation_history}
+
+RETRIEVED SUPPORT CONTEXT:
 
 {context}
 
-User Question:
+LATEST USER QUESTION:
 
 {question}
 """
 
     response = llm.invoke(prompt)
 
-    # print("\n========== RESPONDER DEBUG ==========")
-    # print("Customer Data:", customer_data)
-    # print("Customer Orders:", customer_orders)
-    # print("Order Data:", order_data)
-    # print("=====================================\n")
+    # --------------------------------------------------
+    # Workflow
+    # --------------------------------------------------
 
     workflow = state.get("workflow", []).copy()
 
-    workflow.append("💬 Response Agent → Combined all available context")
+    workflow.append("💬 Response Agent → Generated response using conversation context")
 
     return {
         "messages": [AIMessage(content=response.content)],

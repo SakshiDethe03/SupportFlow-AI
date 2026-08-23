@@ -7,6 +7,12 @@ def faq_agent(state):
 
     faq_context = search_faq.invoke(question)
 
+    # print("\n========== FAQ DEBUG ==========")
+    # print("Question:", question)
+    # print("FAQ Context:", faq_context)
+    # print("Type:", type(faq_context))
+    # print("================================\n")
+
     workflow = state.get("workflow", []).copy()
 
     if faq_context:

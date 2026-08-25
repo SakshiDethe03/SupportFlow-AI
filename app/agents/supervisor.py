@@ -1,5 +1,5 @@
 from app.llm import llm
-from app.prompts import SUPERVISOR_PROMPT
+from app.prompts.supervisor_prompt import SUPERVISOR_PROMPT
 
 
 def supervisor(state):

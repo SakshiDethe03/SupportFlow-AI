@@ -20,7 +20,7 @@ def customer_agent(state):
         re.IGNORECASE,
     )
 
-    # Also support:
+    # Support:
     # "customer 1002"
     if not match:
         match = re.search(
@@ -29,12 +29,7 @@ def customer_agent(state):
             re.IGNORECASE,
         )
 
-    # Use previous customer ID only when the current
-    # question is actually asking about the customer.
-    if match:
-        customer_id = match.group(1)
-    else:
-        customer_id = None
+    customer_id = match.group(1) if match else None
 
     customer = None
     customer_orders = None
@@ -75,9 +70,13 @@ def customer_agent(state):
             f"{customer_id} using Customer Tool"
         )
 
-    else:
+    elif customer_id:
 
         workflow.append(f"👤 Customer Agent → Customer " f"{customer_id} not found")
+
+    else:
+
+        workflow.append("👤 Customer Agent → Customer ID not provided")
 
     if isinstance(customer_orders, list) and customer_orders:
 
@@ -95,5 +94,8 @@ def customer_agent(state):
         "customer_data": customer,
         "customer_orders": customer_orders,
         "last_customer_id": customer_id,
+        # Explicitly tells the Response Agent whether
+        # the current request contained a customer ID.
+        "customer_id_found": bool(customer_id),
         "workflow": workflow,
     }
